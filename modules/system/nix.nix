@@ -56,6 +56,12 @@ mkSystemModule {
       settings = {
         min-free = 25 * 1024 * 1024 * 1024;
         max-free = 100 * 1024 * 1024 * 1024;
+        # A live profile keeps what it was built from, not only what it runs.
+        # Without this, any collection deletes every build-only output (each
+        # Rust crate of a crate2nix build, fetched sources), and the next
+        # build starts from nothing. Profiles that cap their generations keep
+        # the store bounded.
+        keep-outputs = true;
       };
 
       # Hard-link identical files in the store. Reclaims space without
