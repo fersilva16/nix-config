@@ -53,7 +53,7 @@ let
   defaultExclude = [
     "/home/*/.cache"
     "/home/*/.omo/binary-runtime"
-    "/home/*/.nalum/binary-runtime"
+    "/home/*/.agent/binary-runtime"
     "/home/*/.local/share/Trash"
     "/home/*/.local/share/pnpm"
     "/home/*/.npm"
