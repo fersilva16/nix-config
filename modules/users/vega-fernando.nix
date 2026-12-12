@@ -60,12 +60,10 @@ mkUser {
   claude.enable = true;
   "claude-code".enable = true;
   codex.enable = true;
-  # Limi Desktop and its mux, Nalum (this host's omo), and the tmux, wt
-  # and Slack Later tools.
+  # Limi Desktop and its mux, Nalum (this host's omo), and the wt tools.
   limi-suite = {
     enable = true;
     inherit peers;
-    slackLater.workspace = "telepatiaworkspace.slack.com";
   };
   playwright-cli.enable = true;
   ollama.enable = true;
