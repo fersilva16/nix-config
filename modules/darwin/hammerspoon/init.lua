@@ -189,24 +189,11 @@ local function warpToApp(bundleID, screen, tries)
   end
 end
 
--- Limi Desktop is the terminal. Its mux and the tools that drive it live in
--- limi-path, which only Limi Desktop's own panes have on PATH, so commands run
--- from here put it first themselves. hammerspoon.nix fills in @limiPath@ from
--- inputs.limi.lib.host. Each command runs async in a login shell, so a slow
--- mux/git can't stall the eventtap. With no TMUX set, the shim reaches the
--- default mux: the one Limi Desktop's windows are clients of.
 local LIMI_DESKTOP = "dev.limi.desktop"
-local LIMI_PATH = os.getenv("HOME") .. "/@limiPath@"
 
 local function focusLimi()
   hs.application.launchOrFocusByBundleID(LIMI_DESKTOP)
   warpToApp(LIMI_DESKTOP)
-end
-
-local function onMux(script)
-  hs.task.new("/bin/sh", nil, {
-    "-l", "-c", 'PATH="' .. LIMI_PATH .. ':$PATH"; ' .. script,
-  }):start()
 end
 
 -- Toggle an app: hide it when it's frontmost, otherwise launch/focus it.
@@ -247,16 +234,25 @@ if sCode then
   end
 end
 
--- Hyper + N → Focus Limi and go to the agent that waited on you last.
--- `limi needs` aims at the Limi window used last; seeing the agent clears its
--- wait, so the next press goes to the one before.
-local nCode = hs.keycodes.map["n"]
-if nCode then
-  keyCodeNames[nCode] = "n"
-  hyperActionsByKeyCode[nCode] = function()
-    focusLimi()
-    onMux("limi needs")
+-- Limi's keys (Hyper + N: the agent that waited on you last). Limi's home
+-- module writes them as a Lua table, the same keys niri binds on Linux;
+-- hammerspoon.nix fills in @limiKeys@ from inputs.limi.lib.host. Each focuses
+-- Limi, then runs its command async, so a slow limi-host can't stall the
+-- eventtap.
+local limiKeysOk, limiKeys = pcall(dofile, os.getenv("HOME") .. "/@limiKeys@")
+if limiKeysOk then
+  for _, k in ipairs(limiKeys) do
+    local code = hs.keycodes.map[k.key]
+    if code then
+      keyCodeNames[code] = k.key
+      hyperActionsByKeyCode[code] = function()
+        focusLimi()
+        hs.task.new(k.run[1], nil, { table.unpack(k.run, 2) }):start()
+      end
+    end
   end
+else
+  log("limi", "no Limi keys: " .. tostring(limiKeys))
 end
 
 -- ---------------------------------------------------------------------------

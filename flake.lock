@@ -284,11 +284,11 @@
         "terranix": "terranix"
       },
       "locked": {
-        "lastModified": 1795548150,
-        "narHash": "sha256-5rt3nF88pJMquQSJfveOTvzZK+6CYnbnik1bycgYyJc=",
+        "lastModified": 1797098523,
+        "narHash": "sha256-S/VXsnoHVGlfx6LngsgCHLYr/sGjzxQ3wQEgqeXRjsY=",
         "owner": "fersilva16",
         "repo": "limi",
-        "rev": "b2eae260ce67d0c38dcf1a485f62bfd8443c9ca8",
+        "rev": "dbf60eb30d1a16b4038272c92b50c4c790a5e344",
         "type": "github"
       },
       "original": {
