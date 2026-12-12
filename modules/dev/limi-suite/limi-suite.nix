@@ -3,11 +3,10 @@
 # (limi-host, Nalum's home, the launcher, the mux's host side) and
 # `inputs.limi.nixosModules.limi-suite` on NixOS (nix-ld, the profile on PATH,
 # limi-host's port). This module only states what nix-config knows: the
-# fleet, the user's peers and Slack workspace, whether niri runs.
+# fleet, the user's peers, whether niri runs.
 #
-# Limi owns the agent (Nalum is the host's omo, add-ons included), tmux
-# (limi-desktop's mux), the wt/wts family, `lin` and the Slack Later tools;
-# nix-config has no copies of them.
+# Limi owns the agent (Nalum is the host's omo, add-ons included), the
+# wt/wts family and `lin`; nix-config has no copies of them.
 {
   mkUserModule,
   forPlatform,
@@ -25,12 +24,6 @@ in
 mkUserModule {
   name = "limi-suite";
   requires = [ "omo-home" ];
-  extraOptions.slackLater = lib.mkOption {
-    type = lib.types.attrsOf lib.types.str;
-    default = { };
-    example.workspace = "example.slack.com";
-    description = "Limi's `programs.limi-suite.slackLater` for this user: `workspace`, `groupBy`.";
-  };
   extraOptions.peers = lib.mkOption {
     type = lib.types.attrsOf (lib.types.listOf lib.types.str);
     default = { };
@@ -60,7 +53,6 @@ mkUserModule {
       programs.limi-suite = {
         enable = true;
         inherit hub;
-        inherit (cfg) slackLater;
         machines =
           lib.mapAttrs (_: _: [ ]) (lib.filterAttrs (_: peer: lib.elem "ssh" peer.services) fleetPeers)
           // cfg.peers;

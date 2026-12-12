@@ -1,5 +1,4 @@
-# The Slack app. The Slack Later count and popup ship in Limi (limi-suite's
-# `slackLater` options).
+# The Slack app.
 { mkUserModule, ... }:
 mkUserModule {
   name = "slack";
