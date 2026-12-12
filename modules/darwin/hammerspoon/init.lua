@@ -209,21 +209,6 @@ local function onMux(script)
   }):start()
 end
 
--- Hyper + C → Go to nvim, never away from it: surface Limi Desktop, then
--- focus (or create) the persistent nvim window of the current mux session.
--- Both halves are no-ops when already there, so repeat presses do nothing.
--- All session/window resolution lives in limi-path's tmux-nvim-window.
-local function focusNvimWindow()
-  focusLimi()
-  onMux("tmux-nvim-window focus")
-end
-
-local cCode = hs.keycodes.map["c"]
-if cCode then
-  keyCodeNames[cCode] = "c"
-  hyperActionsByKeyCode[cCode] = focusNvimWindow
-end
-
 -- Toggle an app: hide it when it's frontmost, otherwise launch/focus it.
 -- Both halves are fast AX/NSWorkspace calls, and launchOrFocusByBundleID
 -- never forks a second instance the way `open -n` does.
@@ -259,15 +244,6 @@ if sCode then
   keyCodeNames[sCode] = "s"
   hyperActionsByKeyCode[sCode] = function()
     toggleApp("com.tinyspeck.slackmacgap")
-  end
-end
-
--- Hyper + O → Toggle Obsidian
-local oCode = hs.keycodes.map["o"]
-if oCode then
-  keyCodeNames[oCode] = "o"
-  hyperActionsByKeyCode[oCode] = function()
-    toggleApp("md.obsidian")
   end
 end
 
