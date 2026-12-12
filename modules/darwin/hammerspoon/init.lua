@@ -209,12 +209,6 @@ local function onMux(script)
   }):start()
 end
 
--- Sets $client to the tty of the most recently active Limi Desktop window
--- (each window is one mux client), the name `limi-desktop modal` and
--- `tmux-agent-notify goto` take.
-local LATEST_CLIENT = "client=$(tmux list-clients -F '#{client_activity} #{client_tty}' 2>/dev/null"
-  .. " | sort -rn | head -1 | cut -d' ' -f2); "
-
 -- Hyper + C → Go to nvim, never away from it: surface Limi Desktop, then
 -- focus (or create) the persistent nvim window of the current mux session.
 -- Both halves are no-ops when already there, so repeat presses do nothing.
@@ -277,15 +271,15 @@ if oCode then
   end
 end
 
--- Hyper + N → Focus Limi Desktop and jump to the newest pane that needs you
--- (prefix + N): the same `tmux-agent-notify goto`, aimed at the window last
--- used.
+-- Hyper + N → Focus Limi and go to the agent that waited on you last.
+-- `limi needs` aims at the Limi window used last; seeing the agent clears its
+-- wait, so the next press goes to the one before.
 local nCode = hs.keycodes.map["n"]
 if nCode then
   keyCodeNames[nCode] = "n"
   hyperActionsByKeyCode[nCode] = function()
     focusLimi()
-    onMux(LATEST_CLIENT .. '[ -n "$client" ] && tmux-agent-notify goto "$client"')
+    onMux("limi needs")
   end
 end
 
