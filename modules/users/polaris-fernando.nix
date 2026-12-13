@@ -78,6 +78,11 @@ mkUser {
 
   # Security
   "1password".enable = true;
+  # Pushes and signs with no 1Password unlocked (Polaris SSH Key).
+  "ssh-key" = {
+    enable = true;
+    publicKey = import ../../keys/fernando-polaris.nix;
+  };
   yubikey = {
     enable = true;
     # Touch-to-authenticate (sudo, lock screen). `pamu2fcfg` on polaris.
