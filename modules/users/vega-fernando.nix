@@ -183,6 +183,13 @@ mkUser {
 
   # Security
   "1password".enable = true;
+  # Signs with its own key (Vega SSH Key); ssh keeps 1Password first, since
+  # Fernando sits here, and falls back to the key.
+  "ssh-key" = {
+    enable = true;
+    publicKey = import ../../keys/fernando-vega.nix;
+    agentFirst = true;
+  };
   yubikey.enable = true;
 
   # Darwin utilities

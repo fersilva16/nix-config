@@ -10,6 +10,7 @@
 # still signs and authenticates there first, as without this module. With no
 # forwarded agent live, ssh skips every agent, the local 1Password one
 # included: a locked 1Password would stop on an unlock prompt nobody answers.
+# `agentFirst` keeps the local agent instead, on the machine someone sits at.
 # Git always signs with it.
 {
   mkUserModule,
@@ -25,15 +26,23 @@ in
 mkUserModule {
   name = "ssh-key";
 
-  extraOptions.publicKey = lib.mkOption {
-    type = lib.types.str;
-    description = "Public half of this machine's \"<Host> SSH Key\" item (keys/).";
+  extraOptions = {
+    publicKey = lib.mkOption {
+      type = lib.types.str;
+      description = "Public half of this machine's \"<Host> SSH Key\" item (keys/).";
+    };
+    agentFirst = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Keep the local agent (1Password) first even with no forwarded agent; the key only follows it.";
+    };
   };
 
   system =
     { enabledUsers }:
     let
-      users = lib.concatStringsSep "," (builtins.attrNames enabledUsers);
+      localusers = users: "localuser ${lib.concatStringsSep "," (builtins.attrNames users)}";
+      agentless = lib.filterAttrs (_: u: !u.ssh-key.agentFirst) enabledUsers;
     in
     {
       services.onepassword-secrets.secrets = lib.mapAttrs' (
@@ -50,13 +59,17 @@ mkUserModule {
       # Before modules/security/1password.nix's mkBefore: ssh takes the first
       # IdentityAgent it reads. IdentityFile adds up, so it follows whatever
       # agent is live.
-      programs.ssh.extraConfig = lib.mkOrder 400 ''
-        Match localuser ${users} !exec "${pkgs.coreutils}/bin/test -S %d/.ssh/agent.sock"
-          IdentityAgent none
+      programs.ssh.extraConfig = lib.mkOrder 400 (
+        lib.optionalString (agentless != { }) ''
+          Match ${localusers agentless} !exec "${pkgs.coreutils}/bin/test -S %d/.ssh/agent.sock"
+            IdentityAgent none
 
-        Match localuser ${users}
-          IdentityFile %d/.ssh/${host}
-      '';
+        ''
+        + ''
+          Match ${localusers enabledUsers}
+            IdentityFile %d/.ssh/${host}
+        ''
+      );
     };
 
   home =
