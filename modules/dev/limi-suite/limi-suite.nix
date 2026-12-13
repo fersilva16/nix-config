@@ -40,6 +40,12 @@ mkUserModule {
       or a machine outside the fleet.
     '';
   };
+  # limi-host is a user service (WantedBy=default.target): it runs every
+  # agent spawn and `limi switch` job. Linger starts the user's manager, and
+  # so limi-host, at boot rather than at the first login, so a host that
+  # rebooted with nobody at its screen keeps working (Limi's limi-nalum does
+  # the same for nalum).
+  user = forPlatform { linux.linger = true; };
   system = {
     fleet.services = [ "limi-host" ];
   }
