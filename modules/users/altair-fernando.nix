@@ -24,6 +24,11 @@ mkUser {
 
   # Dev tools
   git.enable = true;
+  # Pushes and signs with no agent forwarded in (Altair SSH Key).
+  "ssh-key" = {
+    enable = true;
+    publicKey = import ../../keys/fernando-altair.nix;
+  };
   # Limi's hub: calendar, mail, feeds and the personal Nalum, for the fleet.
   limi-hub.enable = true;
 
