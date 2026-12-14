@@ -82,6 +82,35 @@ mkNixOSHost {
         time.hardwareClockInLocalTime = true;
         time.timeZone = "America/Sao_Paulo";
 
+        # With a local-time RTC the kernel never writes the clock back (no
+        # 11-minute sync), so once it is wrong (pm_trace below, a dead
+        # battery) every boot starts from garbage until NTP steps it. Write
+        # the NTP time back once synced after boot, then daily. NixOS ships
+        # no wait-sync unit, so time-sync.target meant nothing until synced:
+        # enable it. --noadjfile: /etc/adjtime is a read-only store file.
+        systemd = {
+          additionalUpstreamSystemUnits = [ "systemd-time-wait-sync.service" ];
+          services.systemd-time-wait-sync.wantedBy = [ "sysinit.target" ];
+          services.rtc-from-ntp = {
+            description = "Write the NTP-synced time to the local-time RTC";
+            wants = [ "time-sync.target" ];
+            after = [ "time-sync.target" ];
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = "${pkgs.util-linux}/bin/hwclock --systohc --localtime --noadjfile";
+            };
+          };
+          # OnCalendar orders the timer after time-sync.target, so the boot
+          # run fires right after the first sync.
+          timers.rtc-from-ntp = {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnBootSec = "1min";
+              OnCalendar = "daily";
+            };
+          };
+        };
+
         # Suspend sometimes hangs for good (black screen, hard reset) and the
         # journal loses the tail, so the culprit device is unknown. pm_trace
         # stores the last device suspended/resumed in the RTC; after a hang,
