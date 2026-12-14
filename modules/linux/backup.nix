@@ -18,8 +18,9 @@
 # lands on the same paths. A snapshot stops at a nested subvolume (the hub's
 # mirror), so it comes out empty.
 #
-# The source wakes the peer first (`wake`, modules/networking/wake-on-lan.nix)
-# and waits for its SFTP: a desktop store may be asleep, the source never is,
+# The source wakes the peer first (`wake --no-wait`,
+# modules/networking/wake-on-lan.nix; root has no ssh login there) and waits
+# for its SFTP: a desktop store may be asleep, the source never is,
 # and Persistent=true runs a missed day at the next boot.
 #
 # The store side is one SFTP-only user that owns the store (0700), with one
@@ -129,7 +130,7 @@ mkSystemModule {
       reach = pkgs.writeShellScript "restic-reach" ''
         ${lib.optionalString (
           fleetPeers.${cfg.to} ? wakeOnLan
-        ) "${lib.getExe config.modules.system.wake-on-lan.package} ${cfg.to}"}
+        ) "${lib.getExe config.modules.system.wake-on-lan.package} --no-wait ${cfg.to}"}
         deadline=$((SECONDS + 600))
         while ! err=$(echo pwd | ${ssh}/bin/sftp -q ${sshArgs} -b - ${target} 2>&1 >/dev/null); do
           if [ "$SECONDS" -ge "$deadline" ]; then
