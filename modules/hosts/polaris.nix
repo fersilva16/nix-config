@@ -18,7 +18,7 @@ mkNixOSHost {
   ++ (if builtins.pathExists ./polaris-hardware.nix then [ ./polaris-hardware.nix ] else [ ])
   ++ [
     (
-      { pkgs, ... }:
+      { config, pkgs, ... }:
       {
         boot = {
           # RTL8922AE WiFi does not probe on the default 6.18 kernel (no wifi
@@ -70,9 +70,13 @@ mkNixOSHost {
         # WoWLAN on suspend ("failed to suspend for wow -1"); that wake is
         # lost and WiFi stays dead after resume until the driver reloads
         # (lwfinger/rtw89#408, no upstream fix). Reload it on every resume.
+        # Then restart timesyncd: the clock resumes where it stopped (see
+        # pm_trace below) and timesyncd does not notice until its next poll;
+        # a fresh start syncs as soon as the WiFi is back.
         powerManagement.resumeCommands = ''
           ${pkgs.kmod}/bin/modprobe -r rtw89_8922ae
           ${pkgs.kmod}/bin/modprobe rtw89_8922ae
+          ${config.systemd.package}/bin/systemctl --no-block restart systemd-timesyncd.service
         '';
 
         # Windows (separate disk) keeps the RTC in localtime; adjusting here
@@ -82,12 +86,36 @@ mkNixOSHost {
         time.hardwareClockInLocalTime = true;
         time.timeZone = "America/Sao_Paulo";
 
+        # The kernel's 11-minute RTC sync only runs for a UTC RTC, so a
+        # local-time one is never written back: once wrong (pm_trace below)
+        # every boot starts from garbage until NTP steps it. Do what distros
+        # did for local-time RTCs: write the system time to it once NTP has
+        # synced, and again at shutdown/reboot. NixOS ships no wait-sync
+        # unit, so time-sync.target was reached before any sync: enable it.
+        # --noadjfile: /etc/adjtime is a read-only store file.
+        systemd = {
+          additionalUpstreamSystemUnits = [ "systemd-time-wait-sync.service" ];
+          services.systemd-time-wait-sync.wantedBy = [ "sysinit.target" ];
+          services.rtc-from-ntp = {
+            description = "Write the NTP-synced time to the local-time RTC";
+            wantedBy = [ "time-sync.target" ];
+            after = [ "time-sync.target" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = "${pkgs.util-linux}/bin/hwclock --systohc --localtime --noadjfile";
+              ExecStop = "${pkgs.util-linux}/bin/hwclock --systohc --localtime --noadjfile";
+            };
+          };
+        };
+
         # Suspend sometimes hangs for good (black screen, hard reset) and the
         # journal loses the tail, so the culprit device is unknown. pm_trace
         # stores the last device suspended/resumed in the RTC; after a hang,
         # reset within ~3 min and `journalctl -k -b | grep -i 'hash matches'`
-        # names it. Cost: the clock is wrong after every sleep until NTP
-        # syncs. Remove once the culprit is found.
+        # names it. Cost: while the hash is in the RTC the kernel cannot
+        # count the time asleep, so the clock resumes where it stopped until
+        # timesyncd resyncs. Remove once the culprit is found.
         systemd.tmpfiles.rules = [ "w /sys/power/pm_trace - - - - 1" ];
 
         # CUDA cache (ollama-cuda; cache.nixos.org never has unfree CUDA).
