@@ -123,24 +123,6 @@ let
         return 1
       }
 
-      # TEMPORARY (2026-12-14): polaris's BIOS clock is wrong (it reads
-      # 2016), so after a wake its clock lags until NTP steps it and the hub
-      # shows it not attached meanwhile. A limi timeout prints the offset so
-      # the caller sees why. Remove this hint once the BIOS clock is fixed.
-      clock_hint() {
-        local before theirs after offset
-        before=$(date +%s)
-        theirs=$(remote date +%s 2>/dev/null) || return 0
-        after=$(date +%s)
-        case "$theirs" in "" | *[!0-9]*) return 0 ;; esac
-        offset=$((theirs - (before + after) / 2))
-        if [ "$offset" -lt 0 ]; then
-          echo "hint: $host's clock is $((-offset)) s behind this machine's" >&2
-        else
-          echo "hint: $host's clock is $offset s ahead of this machine's" >&2
-        fi
-      }
-
       check() {
         local name=$1 began now
         began=$(date +%s)
@@ -148,7 +130,6 @@ let
           now=$(date +%s)
           if [ "$now" -ge "$deadline" ]; then
             echo "wake: $host not ready after $((now - start))s, $name: $seen" >&2
-            if [ "$name" = limi ]; then clock_hint; fi
             exit 1
           fi
           # One packet is sometimes not enough; resend while the host is down.
